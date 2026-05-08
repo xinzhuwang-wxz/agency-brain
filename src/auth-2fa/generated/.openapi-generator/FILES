@@ -1,0 +1,13 @@
+.gitignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/authFinalResponse.ts
+model/challenge2faRequest.ts
+model/disable2faRequest.ts
+model/models.ts
+model/recoveryCodesResponse.ts
+model/regenerateRecoveryCodesRequest.ts
+model/setupResponse.ts
+model/verify2faSetupRequest.ts

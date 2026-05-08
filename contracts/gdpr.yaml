@@ -1,0 +1,120 @@
+openapi: 3.1.0
+info:
+  title: GDPR Pack API
+  version: 0.1.0
+
+paths:
+  /gdpr/exports:
+    post:
+      summary: Request an asynchronous data export
+      operationId: requestExport
+      security: [{ bearerAuth: [] }]
+      responses:
+        '202':
+          description: Enqueued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExportRequest' }
+        '429': { description: Already requested in the last 24h }
+
+  /gdpr/exports/{id}:
+    get:
+      summary: Poll an export request
+      operationId: getExport
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExportRequest' }
+        '404': { description: Not found }
+
+  /gdpr/erasure:
+    post:
+      summary: Request account erasure (scheduled with grace period)
+      operationId: requestErasure
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm:
+                  type: string
+                  description: Must equal "DELETE_MY_ACCOUNT"
+      responses:
+        '202':
+          description: Scheduled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErasureRequest' }
+        '400': { description: Confirmation phrase missing }
+
+  /privacy/consent:
+    get:
+      summary: Get current consent state
+      operationId: getConsent
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consent' }
+    put:
+      summary: Update consent state
+      operationId: updateConsent
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                analytics: { type: boolean }
+                marketing: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consent' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  schemas:
+    ExportRequest:
+      type: object
+      required: [id, status, requestedAt]
+      properties:
+        id:           { type: string, format: uuid }
+        status:       { type: string, enum: [pending, ready, failed, expired] }
+        requestedAt:  { type: string, format: date-time }
+        readyAt:      { type: string, format: date-time, nullable: true }
+        downloadUrl:  { type: string, format: uri, nullable: true, description: "presigned, expires in 5 min" }
+
+    ErasureRequest:
+      type: object
+      required: [id, scheduledFor, status, requestedAt]
+      properties:
+        id:           { type: string, format: uuid }
+        status:       { type: string, enum: [scheduled, canceled, completed] }
+        requestedAt:  { type: string, format: date-time }
+        scheduledFor: { type: string, format: date-time }
+
+    Consent:
+      type: object
+      required: [essential, analytics, marketing, updatedAt]
+      properties:
+        essential:  { type: boolean, description: "always true; included for symmetry" }
+        analytics:  { type: boolean }
+        marketing:  { type: boolean }
+        updatedAt:  { type: string, format: date-time }

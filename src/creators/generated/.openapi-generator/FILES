@@ -1,0 +1,12 @@
+.gitignore
+.openapi-generator-ignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/createCreatorRequest.ts
+model/creator.ts
+model/creatorList.ts
+model/creatorMetrics.ts
+model/models.ts
+model/updateCreatorRequest.ts

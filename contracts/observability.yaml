@@ -1,0 +1,80 @@
+openapi: 3.1.0
+info:
+  title: Observability Pack API
+  version: 0.1.0
+  description: |
+    Operational endpoints exposed by every service. These are infrastructure
+    contracts — a load balancer or scrape job depends on them, not application
+    code. Keep responses small and cheap.
+
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      operationId: liveness
+      description: |
+        Returns 200 if the process is up. Does NOT check downstream dependencies.
+        A healthy /healthz with a failing /readyz means the process is alive but
+        not ready to serve traffic (e.g. DB connection pool exhausted).
+      responses:
+        '200':
+          description: Process is live
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+
+  /readyz:
+    get:
+      summary: Readiness probe
+      operationId: readiness
+      description: |
+        Returns 200 only when the service is ready to serve traffic — DB, cache,
+        and any required downstream dependencies are reachable. Returns 503 with
+        a JSON body listing failing checks otherwise.
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessReport' }
+        '503':
+          description: Not ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessReport' }
+
+  /metrics:
+    get:
+      summary: Prometheus metrics scrape endpoint
+      operationId: metrics
+      description: |
+        Returns Prometheus exposition format text. Protect via network-level
+        ACL — this endpoint is NOT behind application auth.
+      responses:
+        '200':
+          description: Prometheus exposition
+          content:
+            text/plain:
+              schema: { type: string }
+
+components:
+  schemas:
+    ReadinessReport:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [name, ok]
+            properties:
+              name:    { type: string, example: "postgres" }
+              ok:      { type: boolean }
+              latencyMs: { type: number, nullable: true }
+              error:   { type: string, nullable: true }

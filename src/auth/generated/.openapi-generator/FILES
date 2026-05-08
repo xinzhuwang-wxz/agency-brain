@@ -1,0 +1,15 @@
+.gitignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/authResponse.ts
+model/confirmEmailVerificationRequest.ts
+model/confirmPasswordResetRequest.ts
+model/errorResponse.ts
+model/loginRequest.ts
+model/logoutRequest.ts
+model/models.ts
+model/registerRequest.ts
+model/requestPasswordResetRequest.ts
+model/user.ts

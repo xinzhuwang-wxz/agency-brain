@@ -1,0 +1,17 @@
+.openapi-generator-ignore
+apis/DefaultApi.ts
+apis/index.ts
+docs/CreateCreatorRequest.md
+docs/Creator.md
+docs/CreatorList.md
+docs/CreatorMetrics.md
+docs/DefaultApi.md
+docs/UpdateCreatorRequest.md
+index.ts
+models/CreateCreatorRequest.ts
+models/Creator.ts
+models/CreatorList.ts
+models/CreatorMetrics.ts
+models/UpdateCreatorRequest.ts
+models/index.ts
+runtime.ts

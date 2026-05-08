@@ -1,0 +1,12 @@
+.gitignore
+.openapi-generator-ignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/contractDoc.ts
+model/createContractDocRequest.ts
+model/getContractDoc200Response.ts
+model/models.ts
+model/riskClause.ts
+model/scanResult.ts

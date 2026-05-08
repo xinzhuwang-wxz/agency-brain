@@ -1,0 +1,25 @@
+-- search-pack: 001_search_init.up.sql
+--
+-- This pack does NOT create any tables of its own. It documents the pattern
+-- every searchable resource must follow: a generated tsvector column + GIN index.
+--
+-- For each searchable table you own, run something equivalent to the snippet
+-- below in a new migration of YOUR pack (or your application). Adjust column
+-- names, weights, and the dictionary ('english', 'simple', ...) per your needs.
+--
+-- Example for a hypothetical `todos` table:
+--
+--   ALTER TABLE todos
+--     ADD COLUMN search_vector tsvector GENERATED ALWAYS AS (
+--       setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
+--       setweight(to_tsvector('english', coalesce(body, '')),  'B')
+--     ) STORED;
+--
+--   CREATE INDEX idx_todos_search ON todos USING GIN (search_vector);
+--
+-- Then register the resource in code (see templates/backend-ts/registry.ts).
+--
+-- Migration file is intentionally a no-op. We keep it so the pack matches the
+-- standard pack shape (manifest declares `migrations: [001_search_init]`).
+
+SELECT 1;

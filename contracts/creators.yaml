@@ -1,0 +1,197 @@
+openapi: 3.1.0
+info:
+  title: Creators API
+  version: 0.1.0
+  description: |
+    Creator roster management. A creator is an org-scoped Douyin influencer
+    that the agency manages. Metrics are time-series snapshots used by the
+    risk-score pipeline.
+
+paths:
+  /creators:
+    get:
+      summary: List creators in the current org
+      operationId: listCreators
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: tier
+          schema: { type: string, enum: [green, yellow, red] }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - in: query
+          name: cursor
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatorList' }
+
+    post:
+      summary: Create a creator record
+      operationId: createCreator
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCreatorRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Creator' }
+        '409': { description: "Creator with same douyin_uid already exists in org" }
+        '422': { description: "Validation error" }
+
+  /creators/{creatorId}:
+    parameters:
+      - in: path
+        name: creatorId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get creator detail
+      operationId: getCreator
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Creator' }
+        '404': { description: "Not found" }
+
+    patch:
+      summary: Update creator
+      operationId: updateCreator
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCreatorRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Creator' }
+        '404': { description: "Not found" }
+
+  /creators/{creatorId}/metrics:
+    parameters:
+      - in: path
+        name: creatorId
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Append daily metrics snapshot
+      operationId: addCreatorMetrics
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatorMetrics' }
+      responses:
+        '201': { description: "Created" }
+        '404': { description: "Creator not found" }
+
+    get:
+      summary: List daily metrics for a creator
+      operationId: listCreatorMetrics
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CreatorMetrics' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Creator:
+      type: object
+      required: [id, org_id, handle, douyin_uid, status, source, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        org_id: { type: string, format: uuid }
+        handle: { type: string, description: "Display name in agency CRM" }
+        douyin_uid: { type: string, description: "Stable Douyin user id (sec_uid or open_id)" }
+        douyin_url: { type: string, format: uri, nullable: true }
+        category: { type: string, nullable: true, description: "Primary content category, e.g. beauty / vlog / gaming" }
+        tier: { type: string, enum: [green, yellow, red], nullable: true, description: "Latest risk tier (denormalized cache)" }
+        followers: { type: integer, nullable: true }
+        avg_engagement_rate: { type: number, format: float, nullable: true }
+        notes: { type: string, nullable: true }
+        status: { type: string, enum: [active, paused, churned] }
+        source: { type: string, enum: [real, public_kol, synthetic], description: "Data provenance, surfaced in UI for honesty" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time, nullable: true }
+
+    CreateCreatorRequest:
+      type: object
+      required: [handle, douyin_uid, source]
+      properties:
+        handle: { type: string, minLength: 1, maxLength: 80 }
+        douyin_uid: { type: string }
+        douyin_url: { type: string, format: uri, nullable: true }
+        category: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        source: { type: string, enum: [real, public_kol, synthetic] }
+
+    UpdateCreatorRequest:
+      type: object
+      properties:
+        handle: { type: string }
+        category: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        status: { type: string, enum: [active, paused, churned] }
+
+    CreatorList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Creator' }
+        next_cursor: { type: string, nullable: true }
+
+    CreatorMetrics:
+      type: object
+      required: [creator_id, captured_at, followers, posts_30d, engagement_rate]
+      properties:
+        creator_id: { type: string, format: uuid }
+        captured_at: { type: string, format: date-time }
+        followers: { type: integer }
+        followers_delta_7d: { type: integer, nullable: true }
+        posts_30d: { type: integer }
+        ad_posts_30d: { type: integer, nullable: true }
+        engagement_rate: { type: number, format: float }
+        avg_views: { type: integer, nullable: true }
+        avg_likes: { type: integer, nullable: true }
+        avg_comments: { type: integer, nullable: true }
+        topic_distribution:
+          type: object
+          additionalProperties: { type: number, format: float }
+          description: "Map of topic -> share, 0..1 sums to 1"

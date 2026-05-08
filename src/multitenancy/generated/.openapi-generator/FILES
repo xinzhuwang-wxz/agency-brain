@@ -1,0 +1,16 @@
+.gitignore
+.openapi-generator-ignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/createInvitationRequest.ts
+model/createOrgRequest.ts
+model/invitation.ts
+model/membership.ts
+model/models.ts
+model/orgWithRole.ts
+model/organization.ts
+model/role.ts
+model/updateMemberRoleRequest.ts
+model/updateOrgRequest.ts

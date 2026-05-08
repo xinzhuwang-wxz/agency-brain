@@ -1,0 +1,114 @@
+openapi: 3.1.0
+info:
+  title: Brands API
+  version: 0.1.0
+  description: |
+    Brand profiles. A brand is the buy-side counterpart that runs campaigns
+    against the org's creator roster. Lightweight in M0/M1; expanded later.
+
+paths:
+  /brands:
+    get:
+      summary: List brands in the current org
+      operationId: listBrands
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Brand' }
+
+    post:
+      summary: Create a brand
+      operationId: createBrand
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateBrandRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Brand' }
+        '422': { description: "Validation error" }
+
+  /brands/{brandId}:
+    parameters:
+      - in: path
+        name: brandId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get brand detail
+      operationId: getBrand
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Brand' }
+        '404': { description: "Not found" }
+
+    patch:
+      summary: Update brand
+      operationId: updateBrand
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateBrandRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Brand' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Brand:
+      type: object
+      required: [id, org_id, name, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        org_id: { type: string, format: uuid }
+        name: { type: string }
+        industry: { type: string, nullable: true, description: "e.g. beauty, food, auto, gaming" }
+        target_audience: { type: string, nullable: true, description: "Free-form audience description" }
+        budget_band: { type: string, enum: [low, mid, high, premium], nullable: true }
+        notes: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time, nullable: true }
+
+    CreateBrandRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        industry: { type: string, nullable: true }
+        target_audience: { type: string, nullable: true }
+        budget_band: { type: string, enum: [low, mid, high, premium], nullable: true }
+        notes: { type: string, nullable: true }
+
+    UpdateBrandRequest:
+      type: object
+      properties:
+        name: { type: string }
+        industry: { type: string, nullable: true }
+        target_audience: { type: string, nullable: true }
+        budget_band: { type: string, enum: [low, mid, high, premium], nullable: true }
+        notes: { type: string, nullable: true }

@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: Files Pack API
+  version: 0.1.0
+
+paths:
+  /files/uploads:
+    post:
+      summary: Request a presigned upload URL
+      operationId: createUpload
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentType, sizeBytes]
+              properties:
+                filename:    { type: string, maxLength: 200 }
+                contentType: { type: string }
+                sizeBytes:   { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Presigned URL returned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PresignedUpload' }
+        '413': { description: Too large }
+        '415': { description: Content type not allowed }
+
+  /files/uploads/{id}/complete:
+    post:
+      summary: Notify completion of an upload
+      operationId: completeUpload
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: Upload confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileMeta' }
+        '404': { description: Upload not found }
+        '409': { description: Upload not in pending state }
+
+  /files/{id}:
+    get:
+      summary: Get a presigned download URL
+      operationId: getFile
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/FileMeta'
+                  - type: object
+                    required: [downloadUrl]
+                    properties:
+                      downloadUrl: { type: string, format: uri, description: "Expires in 5 minutes" }
+        '403': { description: Not allowed to access this file }
+        '404': { description: Not found }
+    delete:
+      summary: Delete a file
+      operationId: deleteFile
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '204': { description: No content }
+        '403': { description: Not the owner }
+        '404': { description: Not found }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  schemas:
+    PresignedUpload:
+      type: object
+      required: [id, uploadUrl, headers, expiresAt]
+      properties:
+        id:        { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+          description: "Headers the client MUST send on the PUT (Content-Type, etc.)"
+        expiresAt: { type: string, format: date-time }
+
+    FileMeta:
+      type: object
+      required: [id, filename, contentType, sizeBytes, status, createdAt]
+      properties:
+        id:          { type: string, format: uuid }
+        filename:    { type: string }
+        contentType: { type: string }
+        sizeBytes:   { type: integer }
+        status:
+          type: string
+          enum: [pending, uploaded, scanned_clean, scanned_quarantined]
+        createdAt:   { type: string, format: date-time }

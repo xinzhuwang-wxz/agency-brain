@@ -1,0 +1,14 @@
+apis/DefaultApi.ts
+apis/index.ts
+docs/CreateUploadRequest.md
+docs/DefaultApi.md
+docs/FileMeta.md
+docs/GetFile200Response.md
+docs/PresignedUpload.md
+index.ts
+models/CreateUploadRequest.ts
+models/FileMeta.ts
+models/GetFile200Response.ts
+models/PresignedUpload.ts
+models/index.ts
+runtime.ts

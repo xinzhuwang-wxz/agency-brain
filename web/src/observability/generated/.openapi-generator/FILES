@@ -1,0 +1,13 @@
+.openapi-generator-ignore
+apis/DefaultApi.ts
+apis/index.ts
+docs/DefaultApi.md
+docs/Liveness200Response.md
+docs/ReadinessReport.md
+docs/ReadinessReportChecksInner.md
+index.ts
+models/Liveness200Response.ts
+models/ReadinessReport.ts
+models/ReadinessReportChecksInner.ts
+models/index.ts
+runtime.ts

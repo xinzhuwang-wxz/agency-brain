@@ -1,0 +1,10 @@
+.gitignore
+.openapi-generator-ignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/brand.ts
+model/createBrandRequest.ts
+model/models.ts
+model/updateBrandRequest.ts

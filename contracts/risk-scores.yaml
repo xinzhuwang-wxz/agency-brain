@@ -1,0 +1,163 @@
+openapi: 3.1.0
+info:
+  title: Risk Scores API
+  version: 0.1.0
+  description: |
+    Creator risk score: a 0..1 score plus tier (green/yellow/red) and a
+    list of LLM-generated reasons + suggested actions. The score is computed
+    by combining rule-based features (engagement trend, ad density, topic
+    drift) with an LLM-generated rationale step.
+
+paths:
+  /creators/{creatorId}/risk-score:
+    parameters:
+      - in: path
+        name: creatorId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get latest risk score
+      operationId: getRiskScore
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RiskScore' }
+        '404': { description: "Creator not found or no score computed yet" }
+
+    post:
+      summary: Compute (or recompute) risk score
+      operationId: computeRiskScore
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                window_days:
+                  type: integer
+                  enum: [30, 90]
+                  default: 30
+                refresh:
+                  type: boolean
+                  default: false
+                  description: "Bypass cached score; force recomputation"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RiskScore' }
+        '404': { description: "Creator not found" }
+
+  /creators/{creatorId}/risk-score/history:
+    parameters:
+      - in: path
+        name: creatorId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List historical risk scores
+      operationId: listRiskScoreHistory
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 30 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RiskScore' }
+
+  /risk-scores/leaderboard:
+    get:
+      summary: Org-wide red/yellow/green leaderboard for the dashboard
+      operationId: riskLeaderboard
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: tier
+          schema: { type: string, enum: [green, yellow, red] }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RiskScoreLeaderboardItem' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RiskScore:
+      type: object
+      required: [id, creator_id, score, tier, computed_at]
+      properties:
+        id: { type: string, format: uuid }
+        creator_id: { type: string, format: uuid }
+        window_days: { type: integer, enum: [30, 90] }
+        score: { type: number, format: float, minimum: 0, maximum: 1, description: "0..1, higher = more risk" }
+        tier: { type: string, enum: [green, yellow, red] }
+        feature_snapshot:
+          $ref: '#/components/schemas/RiskFeatureSnapshot'
+        reasons:
+          type: array
+          items: { $ref: '#/components/schemas/RiskReason' }
+        actions:
+          type: array
+          items: { $ref: '#/components/schemas/RiskAction' }
+        model: { type: string, description: "LLM model id, e.g. doubao-seed-2.0-pro" }
+        computed_at: { type: string, format: date-time }
+
+    RiskFeatureSnapshot:
+      type: object
+      description: "Numeric features fed into the score. Surfaced in UI for explainability."
+      properties:
+        engagement_trend_pct: { type: number, format: float, description: "% change in engagement rate over window" }
+        followers_trend_pct: { type: number, format: float }
+        ad_density: { type: number, format: float, description: "Ad posts / total posts in window" }
+        topic_drift: { type: number, format: float, minimum: 0, maximum: 1, description: "Cosine distance between recent and baseline topic distribution" }
+        post_frequency: { type: number, format: float, description: "Posts per week" }
+
+    RiskReason:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, description: "Plain Chinese explanation, e.g. 互动率连续 4 周下滑（-23%）" }
+        feature: { type: string, nullable: true, description: "Originating feature key, if any" }
+        weight: { type: number, format: float, nullable: true }
+
+    RiskAction:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, description: "Suggested next action, plain Chinese" }
+        priority: { type: string, enum: [low, medium, high], nullable: true }
+
+    RiskScoreLeaderboardItem:
+      type: object
+      required: [creator_id, handle, tier, score]
+      properties:
+        creator_id: { type: string, format: uuid }
+        handle: { type: string }
+        tier: { type: string, enum: [green, yellow, red] }
+        score: { type: number, format: float }
+        delta_7d: { type: number, format: float, nullable: true }
+        category: { type: string, nullable: true }

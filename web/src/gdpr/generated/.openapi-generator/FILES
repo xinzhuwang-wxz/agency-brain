@@ -1,0 +1,16 @@
+apis/DefaultApi.ts
+apis/index.ts
+docs/Consent.md
+docs/DefaultApi.md
+docs/ErasureRequest.md
+docs/ExportRequest.md
+docs/RequestErasureRequest.md
+docs/UpdateConsentRequest.md
+index.ts
+models/Consent.ts
+models/ErasureRequest.ts
+models/ExportRequest.ts
+models/RequestErasureRequest.ts
+models/UpdateConsentRequest.ts
+models/index.ts
+runtime.ts

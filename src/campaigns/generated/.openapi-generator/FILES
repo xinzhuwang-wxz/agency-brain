@@ -1,0 +1,15 @@
+.gitignore
+.openapi-generator-ignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/briefExtraction.ts
+model/campaign.ts
+model/createCampaignRequest.ts
+model/matchCampaignRequest.ts
+model/matchCandidate.ts
+model/matchCandidateGmvEstimateRange.ts
+model/matchCandidateScoreBreakdown.ts
+model/matchResult.ts
+model/models.ts

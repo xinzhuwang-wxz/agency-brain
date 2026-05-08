@@ -1,0 +1,12 @@
+.gitignore
+.openapi-generator-ignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/deliveryEvent.ts
+model/deliveryEventBatch.ts
+model/enqueueTestNotification202Response.ts
+model/enqueueTestNotificationRequest.ts
+model/models.ts
+model/outboxRow.ts

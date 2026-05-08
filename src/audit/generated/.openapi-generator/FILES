@@ -1,0 +1,8 @@
+.gitignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/auditEntry.ts
+model/listAuditEntries200Response.ts
+model/models.ts

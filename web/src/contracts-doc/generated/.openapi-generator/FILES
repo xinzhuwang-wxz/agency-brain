@@ -1,0 +1,17 @@
+.openapi-generator-ignore
+apis/DefaultApi.ts
+apis/index.ts
+docs/ContractDoc.md
+docs/CreateContractDocRequest.md
+docs/DefaultApi.md
+docs/GetContractDoc200Response.md
+docs/RiskClause.md
+docs/ScanResult.md
+index.ts
+models/ContractDoc.ts
+models/CreateContractDocRequest.ts
+models/GetContractDoc200Response.ts
+models/RiskClause.ts
+models/ScanResult.ts
+models/index.ts
+runtime.ts

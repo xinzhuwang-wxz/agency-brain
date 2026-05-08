@@ -1,0 +1,13 @@
+.openapi-generator-ignore
+apis/DefaultApi.ts
+apis/index.ts
+docs/Brand.md
+docs/CreateBrandRequest.md
+docs/DefaultApi.md
+docs/UpdateBrandRequest.md
+index.ts
+models/Brand.ts
+models/CreateBrandRequest.ts
+models/UpdateBrandRequest.ts
+models/index.ts
+runtime.ts

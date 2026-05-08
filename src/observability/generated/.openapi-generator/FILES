@@ -1,0 +1,10 @@
+.gitignore
+.openapi-generator-ignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/liveness200Response.ts
+model/models.ts
+model/readinessReport.ts
+model/readinessReportChecksInner.ts

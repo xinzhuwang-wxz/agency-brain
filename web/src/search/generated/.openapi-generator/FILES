@@ -1,0 +1,13 @@
+.openapi-generator-ignore
+apis/DefaultApi.ts
+apis/index.ts
+docs/DefaultApi.md
+docs/ErrorResponse.md
+docs/Search200Response.md
+docs/SearchHit.md
+index.ts
+models/ErrorResponse.ts
+models/Search200Response.ts
+models/SearchHit.ts
+models/index.ts
+runtime.ts

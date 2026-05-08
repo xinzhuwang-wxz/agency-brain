@@ -1,0 +1,45 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# testing
+coverage/
+
+# build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# env
+.env
+.env.local
+.env.*.local
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# editor
+.vscode/
+.idea/
+.DS_Store
+
+# next/vite caches
+.next/
+.cache/
+.turbo/
+
+# prisma
+server/prisma/migrations/.tmp/
+
+# generated openapi clients (regen via scripts/generate-types.sh)
+**/generated/api/
+**/generated/model/
+
+# scratch/dev artifacts (underscore prefix = temp)
+server/scripts/_*.pdf
+server/scripts/_*.html

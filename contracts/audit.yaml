@@ -1,0 +1,80 @@
+openapi: 3.1.0
+info:
+  title: Audit Pack API
+  version: 0.1.0
+
+paths:
+  /audit/log:
+    get:
+      summary: Query the audit log (keyset paginated)
+      operationId: listAuditEntries
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: cursor
+          schema: { type: string, format: date-time, description: "occurred_at cursor; entries strictly older are returned" }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - in: query
+          name: actorUserId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: action
+          schema: { type: string, example: "user.suspend" }
+        - in: query
+          name: targetType
+          schema: { type: string }
+        - in: query
+          name: targetId
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/AuditEntry' }
+                  nextCursor: { type: string, format: date-time, nullable: true }
+        '403': { description: Not authorized }
+
+  /audit/log/{id}:
+    get:
+      summary: Fetch a single audit entry
+      operationId: getAuditEntry
+      security: [{ bearerAuth: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEntry' }
+        '403': { description: Not authorized }
+        '404': { description: Not found }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  schemas:
+    AuditEntry:
+      type: object
+      required: [id, actorUserId, action, occurredAt]
+      properties:
+        id:           { type: string, format: uuid }
+        actorUserId:  { type: string, format: uuid }
+        action:       { type: string, example: "user.suspend" }
+        targetType:   { type: string, nullable: true, example: "user" }
+        targetId:     { type: string, nullable: true }
+        before:       { type: object, additionalProperties: true, nullable: true }
+        after:        { type: object, additionalProperties: true, nullable: true }
+        requestId:    { type: string, nullable: true }
+        ip:           { type: string, nullable: true }
+        userAgent:    { type: string, nullable: true }
+        occurredAt:   { type: string, format: date-time }

@@ -1,0 +1,10 @@
+.gitignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/createCheckout200Response.ts
+model/createCheckoutRequest.ts
+model/models.ts
+model/plan.ts
+model/subscriptionState.ts

@@ -1,0 +1,11 @@
+.gitignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/consent.ts
+model/erasureRequest.ts
+model/exportRequest.ts
+model/models.ts
+model/requestErasureRequest.ts
+model/updateConsentRequest.ts

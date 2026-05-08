@@ -1,0 +1,131 @@
+openapi: 3.1.0
+info:
+  title: Auth-2FA Pack API
+  version: 0.1.0
+
+paths:
+  /auth/2fa/setup:
+    post:
+      summary: Begin 2FA enrollment — returns secret + otpauth URI for QR
+      operationId: setup2fa
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Pending setup. The secret is returned ONCE.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupResponse' }
+        '409': { description: 2FA already enabled }
+
+  /auth/2fa/verify:
+    post:
+      summary: Confirm setup by verifying the first code; enables 2FA
+      operationId: verify2faSetup
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, minLength: 6, maxLength: 8 }
+      responses:
+        '200':
+          description: 2FA enabled; recovery codes returned ONCE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryCodesResponse' }
+        '400': { description: Invalid code }
+
+  /auth/2fa/challenge:
+    post:
+      summary: Submit 2FA code during login (after username/password OK)
+      operationId: challenge2fa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeToken, code]
+              properties:
+                challengeToken: { type: string, description: "issued by /auth/login when totp_enabled=true" }
+                code:           { type: string, description: "6-digit TOTP, OR an 8-char recovery code" }
+      responses:
+        '200':
+          description: 2FA passed; full session issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthFinalResponse' }
+        '401': { description: Invalid code }
+        '429': { description: Too many attempts; challenge token revoked }
+
+  /auth/2fa/recovery-codes:
+    post:
+      summary: Regenerate recovery codes (invalidates previous)
+      operationId: regenerateRecoveryCodes
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, description: "current TOTP code as proof of possession" }
+      responses:
+        '200':
+          description: New codes returned ONCE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryCodesResponse' }
+
+  /auth/2fa:
+    delete:
+      summary: Disable 2FA. Requires fresh password OR current TOTP.
+      operationId: disable2fa
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password: { type: string }
+                code:     { type: string }
+      responses:
+        '204': { description: 2FA disabled }
+        '401': { description: Re-auth failed }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  schemas:
+    SetupResponse:
+      type: object
+      required: [secret, otpauthUri]
+      properties:
+        secret:      { type: string, description: "base32 TOTP secret; capture or scan now" }
+        otpauthUri:  { type: string, description: "otpauth://totp/... — feed to a QR generator" }
+
+    RecoveryCodesResponse:
+      type: object
+      required: [codes]
+      properties:
+        codes:
+          type: array
+          items: { type: string }
+          description: "10 single-use codes; shown once"
+
+    AuthFinalResponse:
+      type: object
+      required: [accessToken, refreshToken, accessTokenExpiresAt]
+      properties:
+        accessToken:          { type: string }
+        refreshToken:         { type: string }
+        accessTokenExpiresAt: { type: string, format: date-time }

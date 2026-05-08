@@ -1,0 +1,10 @@
+.gitignore
+api.ts
+api/apis.ts
+api/defaultApi.ts
+git_push.sh
+model/createUploadRequest.ts
+model/fileMeta.ts
+model/getFile200Response.ts
+model/models.ts
+model/presignedUpload.ts

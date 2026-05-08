@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: Contract Documents API
+  version: 0.1.0
+  description: |
+    Creator-agency or creator-brand contracts uploaded as PDF and scanned
+    by the AI risk scanner. Distinct from API "contracts" — this is the
+    legal-document domain. File bytes flow through the files-pack presign
+    pipeline; this API only stores metadata + scan results.
+
+paths:
+  /contract-docs:
+    get:
+      summary: List contract docs in the current org
+      operationId: listContractDocs
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: creator_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: status
+          schema: { type: string, enum: [uploaded, scanning, scanned, failed] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ContractDoc' }
+
+    post:
+      summary: Register a contract doc after the file has been uploaded via files-pack presign
+      operationId: createContractDoc
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateContractDocRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContractDoc' }
+        '422': { description: "Validation error" }
+
+  /contract-docs/{docId}:
+    parameters:
+      - in: path
+        name: docId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get contract doc + latest scan
+      operationId: getContractDoc
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ContractDoc'
+                  - type: object
+                    properties:
+                      scan: { $ref: '#/components/schemas/ScanResult' }
+        '404': { description: "Not found" }
+
+  /contract-docs/{docId}/scan:
+    parameters:
+      - in: path
+        name: docId
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Run AI risk scan on this contract
+      operationId: scanContractDoc
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScanResult' }
+            text/event-stream:
+              schema:
+                type: string
+                description: "Server-sent events streaming RiskClause objects as the LLM emits them"
+        '404': { description: "Not found" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ContractDoc:
+      type: object
+      required: [id, org_id, file_id, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        org_id: { type: string, format: uuid }
+        creator_id: { type: string, format: uuid, nullable: true }
+        brand_id: { type: string, format: uuid, nullable: true }
+        file_id: { type: string, format: uuid, description: "Reference to files-pack File.id" }
+        title: { type: string, nullable: true }
+        page_count: { type: integer, nullable: true }
+        status: { type: string, enum: [uploaded, scanning, scanned, failed] }
+        created_at: { type: string, format: date-time }
+        scanned_at: { type: string, format: date-time, nullable: true }
+
+    CreateContractDocRequest:
+      type: object
+      required: [file_id]
+      properties:
+        file_id: { type: string, format: uuid }
+        creator_id: { type: string, format: uuid, nullable: true }
+        brand_id: { type: string, format: uuid, nullable: true }
+        title: { type: string, nullable: true }
+
+    ScanResult:
+      type: object
+      required: [doc_id, scanned_at, clauses]
+      properties:
+        doc_id: { type: string, format: uuid }
+        scanned_at: { type: string, format: date-time }
+        model: { type: string, description: "e.g. doubao-seed-2.0-pro" }
+        clauses:
+          type: array
+          items: { $ref: '#/components/schemas/RiskClause' }
+        overall_risk: { type: string, enum: [low, medium, high] }
+
+    RiskClause:
+      type: object
+      required: [id, category, risk_level, snippet, explanation]
+      properties:
+        id: { type: string, description: "Stable id for highlight mapping in PDF viewer" }
+        category:
+          type: string
+          enum:
+            - exclusivity
+            - penalty
+            - revenue_floor
+            - exclusive_category
+            - auto_renewal
+            - ip_ownership
+            - termination
+            - confidentiality
+            - non_compete
+            - liability_cap
+            - dispute_jurisdiction
+            - other
+        risk_level: { type: string, enum: [low, medium, high] }
+        snippet: { type: string, description: "Verbatim text from contract" }
+        page: { type: integer, nullable: true }
+        bbox:
+          type: array
+          items: { type: number, format: float }
+          minItems: 4
+          maxItems: 4
+          description: "x1,y1,x2,y2 PDF coords for highlight overlay"
+        explanation: { type: string, description: "Why this is a risk, in plain Chinese" }
+        suggestion: { type: string, nullable: true, description: "Suggested rewrite or negotiation point" }

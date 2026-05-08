@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+  title: Campaigns API
+  version: 0.1.0
+  description: |
+    A campaign carries a brand brief plus the AI-matched creator candidates.
+    POST /campaigns/{id}/match runs the brand-creator matching pipeline
+    (pgvector recall + scored re-rank + LLM rationale).
+
+paths:
+  /campaigns:
+    get:
+      summary: List campaigns in the current org
+      operationId: listCampaigns
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: brand_id
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Campaign' }
+
+    post:
+      summary: Create a campaign with a brief
+      operationId: createCampaign
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCampaignRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Campaign' }
+        '422': { description: "Validation error" }
+
+  /campaigns/{campaignId}:
+    parameters:
+      - in: path
+        name: campaignId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get campaign detail
+      operationId: getCampaign
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Campaign' }
+        '404': { description: "Not found" }
+
+  /campaigns/{campaignId}/match:
+    parameters:
+      - in: path
+        name: campaignId
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Run AI matching for this campaign brief
+      operationId: matchCampaign
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                top_k: { type: integer, minimum: 1, maximum: 100, default: 20 }
+                refresh: { type: boolean, default: false, description: "Bypass cached match results" }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchResult' }
+        '404': { description: "Not found" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Campaign:
+      type: object
+      required: [id, org_id, brand_id, brief_text, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        org_id: { type: string, format: uuid }
+        brand_id: { type: string, format: uuid }
+        title: { type: string, nullable: true }
+        brief_text: { type: string, description: "Raw brand brief, free-form Chinese text" }
+        extracted:
+          $ref: '#/components/schemas/BriefExtraction'
+        status: { type: string, enum: [draft, matched, archived] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time, nullable: true }
+
+    CreateCampaignRequest:
+      type: object
+      required: [brand_id, brief_text]
+      properties:
+        brand_id: { type: string, format: uuid }
+        title: { type: string, nullable: true }
+        brief_text: { type: string, minLength: 1, maxLength: 20000 }
+
+    BriefExtraction:
+      type: object
+      description: "Structured fields extracted from brief_text by Doubao."
+      properties:
+        category: { type: string, nullable: true }
+        target_audience: { type: string, nullable: true }
+        style_keywords:
+          type: array
+          items: { type: string }
+        budget_band: { type: string, enum: [low, mid, high, premium], nullable: true }
+        deliverables:
+          type: array
+          items: { type: string }
+        deadline: { type: string, format: date, nullable: true }
+
+    MatchResult:
+      type: object
+      required: [campaign_id, generated_at, candidates]
+      properties:
+        campaign_id: { type: string, format: uuid }
+        generated_at: { type: string, format: date-time }
+        candidates:
+          type: array
+          items: { $ref: '#/components/schemas/MatchCandidate' }
+
+    MatchCandidate:
+      type: object
+      required: [creator_id, rank, score]
+      properties:
+        creator_id: { type: string, format: uuid }
+        rank: { type: integer, minimum: 1 }
+        score: { type: number, format: float, minimum: 0, maximum: 1 }
+        score_breakdown:
+          type: object
+          properties:
+            audience_fit: { type: number, format: float }
+            style_fit: { type: number, format: float }
+            history_fit: { type: number, format: float }
+        gmv_estimate_range:
+          type: object
+          properties:
+            low: { type: integer, description: "Yuan" }
+            high: { type: integer, description: "Yuan" }
+        rationale: { type: string, description: "LLM-generated short reason" }
